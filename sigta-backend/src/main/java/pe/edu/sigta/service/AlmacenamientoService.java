@@ -22,7 +22,7 @@ public class AlmacenamientoService {
         this.base = Paths.get(ruta).toAbsolutePath().normalize();
     }
 
-    // Detecta el tipo REAL por los primeros bytes; devuelve null si no es PDF, PNG ni JPG
+    // Detecta el tipo de archivo por los primeros bytes; devuelve null si no es PDF, PNG ni JPG
     public String detectarMime(MultipartFile archivo) {
         try (InputStream in = archivo.getInputStream()) {
             byte[] h = in.readNBytes(8);
@@ -41,7 +41,7 @@ public class AlmacenamientoService {
         }
     }
 
-    // Guarda con nombre aleatorio y devuelve la ruta RELATIVA (la que se registra en la base)
+    // Guarda con nombre aleatorio y devuelve la ruta relativa (la que se registra en la base)
     public String guardar(Long solicitudId, MultipartFile archivo, String mime) {
         try {
             Path dir = base.resolve("solicitudes").resolve(String.valueOf(solicitudId));
@@ -71,7 +71,7 @@ public class AlmacenamientoService {
                 Files.deleteIfExists(archivo);
             }
         } catch (IOException e) {
-            // Si no se puede borrar no interrumpimos el flujo principal
+            // Si no se puede borrar no se interrumpe el flujo principal
         }
     }
 
@@ -101,5 +101,21 @@ public class AlmacenamientoService {
             case "image/png" -> "png";
             default -> "jpg";
         };
+    }
+
+
+    // Guarda un archivo generado por el sistema (PDF emitido) y devuelve la ruta relativa
+    public String guardarBytes(String subcarpeta, String nombre, byte[] datos) {
+        try {
+            Path dir = base.resolve(subcarpeta).normalize();
+            if (!dir.startsWith(base)) {
+                throw new IllegalStateException("Ruta no permitida");
+            }
+            Files.createDirectories(dir);
+            Files.write(dir.resolve(nombre), datos);
+            return subcarpeta + "/" + nombre;
+        } catch (IOException e) {
+            throw new IllegalStateException("No se pudo guardar el archivo", e);
+        }
     }
 }

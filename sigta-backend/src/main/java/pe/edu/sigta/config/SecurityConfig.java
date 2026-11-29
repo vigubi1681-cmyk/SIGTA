@@ -14,6 +14,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.config.Customizer;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -34,7 +41,8 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationConverter conv) throws Exception {
-        http.csrf(csrf -> csrf.disable())
+        http.cors(Customizer.withDefaults())
+            .csrf(csrf -> csrf.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/api/auth/login", "/api/auth/registro").permitAll()
@@ -67,8 +75,24 @@ public class SecurityConfig {
                     .hasAnyRole("CIUDADANO", "MESA_PARTES")
                 .requestMatchers(HttpMethod.POST, "/api/solicitudes/*/adjuntos/*/revisar")
                     .hasAnyRole("EVALUADOR", "ADMINISTRADOR")
+                .requestMatchers(HttpMethod.GET, "/api/publico/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/solicitudes/*/aprobar").hasAnyRole("EVALUADOR", "ADMINISTRADOR")
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(conv)));
         return http.build();
+    }
+
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(
+            @Value("${sigta.cors.origenes}") String origenes) {
+        CorsConfiguration c = new CorsConfiguration();
+        c.setAllowedOrigins(List.of(origenes.split(",")));
+        c.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        c.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        c.setExposedHeaders(List.of("Content-Disposition"));
+        c.setMaxAge(3600L);
+        UrlBasedCorsConfigurationSource s = new UrlBasedCorsConfigurationSource();
+        s.registerCorsConfiguration("/api/**", c);
+        return s;
     }
 }

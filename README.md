@@ -6,12 +6,15 @@ No es un canal oficial de la Municipalidad.
 ## Requisitos
 - Java 21, MySQL 8, Maven (incluido como `mvnw`)
 
-## Cómo ejecutar el backend
-1. En MySQL Workbench ejecutar, en orden, `database/SIGTA_MySQL_8.sql` y `database/SIGTA_procedimientos.sql`.
-2. Crear un usuario de MySQL con permisos sobre `sigta_chorrillos`.
-3. Copiar `sigta-backend/src/main/resources/application-local.properties.example` a `application-local.properties` y completar los valores.
-4. Dentro de `sigta-backend`: `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"`
-5. La API queda en http://localhost:8080 (el administrador inicial se crea al arrancar).
+## Cómo ejecutar
+1. Base de datos: ejecutar `database/SIGTA_MySQL_8_simplificado.sql` y luego `database/SIGTA_procedimientos.sql`.
+2. Backend: crear `sigta-backend/src/main/resources/application-local.properties` con la conexión y el secreto JWT, y ejecutar
+   `.\mvnw.cmd spring-boot:run` (API en http://localhost:8080).
+3. Frontend: en `sigta-frontend`, ejecutar `npm install` y `ng serve` (http://localhost:4200).
+
+## Usuarios de pruebas
+Ciudadano: ana@example.com / Clave12345
+Evaluador: evaluador@sigta.local  /  Eval12345
 
 ## Integrantes Grupo 9
 - Víctor Ernesto Gutiérrez Birot 

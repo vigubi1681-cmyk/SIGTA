@@ -1,0 +1,79 @@
+@host = http://localhost:8080
+
+### 1. Login ciudadano
+# @name loginCiudadano
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "correo": "ana@example.com", "password": "Clave12345" }
+
+###
+@tokenCiudadano = {{loginCiudadano.response.body.$.token}}
+@personaCiudadano = {{loginCiudadano.response.body.$.personaId}}
+
+### 2. Login evaluador
+# @name loginEval
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "correo": "evaluador@sigta.local", "password": "Eval12345" }
+
+###
+@tokenEval = {{loginEval.response.body.$.token}}
+
+### 3. ID de una solicitud que esté en EN_REVISION (cámbialo)
+@sol = 1
+
+### 3a. Ciudadano crea su establecimiento (201)
+# @name estCiudadano
+POST {{host}}/api/establecimientos
+Authorization: Bearer {{tokenCiudadano}}
+Content-Type: application/json
+
+{ "titularPersonaId": {{personaCiudadano}}, "nombreComercial": "Libreria Ana", "direccion": "Calle Ficticia 123, Chorrillos" }
+
+###
+@establecimiento = {{estCiudadano.response.body.$.id}}
+
+### 3b. Ciudadano crea la solicitud de licencia (201)
+# @name solNueva
+POST {{host}}/api/solicitudes/licencia
+Authorization: Bearer {{tokenCiudadano}}
+Content-Type: application/json
+
+{
+  "solicitanteId": {{personaCiudadano}},
+  "establecimientoId": {{establecimiento}},
+  "declaracionSeguridad": true
+}
+
+###
+@sol = {{solNueva.response.body.$.id}}
+
+### 3c. Ciudadano presenta (204)
+POST {{host}}/api/solicitudes/{{sol}}/presentar
+Authorization: Bearer {{tokenCiudadano}}
+
+### 3d. Evaluador la toma a revisión (204) -> queda EN_REVISION
+POST {{host}}/api/solicitudes/{{sol}}/revisar
+Authorization: Bearer {{tokenEval}}
+
+### 4. Aprobar (evaluador) -> 201 { documentoId, numeroDocumento }
+# @name aprobar
+POST {{host}}/api/solicitudes/{{sol}}/aprobar
+Authorization: Bearer {{tokenEval}}
+
+### 5. Aprobar otra vez -> 400
+POST {{host}}/api/solicitudes/{{sol}}/aprobar
+Authorization: Bearer {{tokenEval}}
+
+### 6. Ciudadano intenta aprobar -> 403
+POST {{host}}/api/solicitudes/{{sol}}/aprobar
+Authorization: Bearer {{tokenCiudadano}}
+
+### 7. Mis documentos (ciudadano) -> 200, tienePdf: true
+GET {{host}}/api/documentos
+Authorization: Bearer {{tokenCiudadano}}
+
+### 8. Verificación pública con token falso -> 404
+GET {{host}}/api/publico/verificar/token-falso
